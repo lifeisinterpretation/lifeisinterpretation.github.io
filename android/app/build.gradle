@@ -1,0 +1,36 @@
+// 1분 마음공부 — 플레이스토어 앱(TWA). 웹 주소를 크롬 전체 화면으로 연다.
+plugins { id 'com.android.application' }
+
+def host = 'genieonekt-source.github.io'
+def startUrl = "https://${host}/?app=play"
+
+android {
+    namespace 'kr.maum1min.app'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'kr.maum1min.app'   // 꾸러미 이름: 한 번 올리면 바꿀 수 없다
+        minSdk 23
+        targetSdk 36
+        versionCode (System.getenv('VERSION_CODE') ?: '1').toInteger()
+        versionName System.getenv('VERSION_NAME') ?: '1.0.0'
+        manifestPlaceholders = [hostName: host, defaultUrl: startUrl, launcherName: '1분 마음공부']
+        resValue 'string', 'asset_statements', """[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"web","site":"https://${host}"}}]"""
+    }
+    signingConfigs {
+        upload {
+            storeFile file(System.getenv('KEYSTORE_PATH') ?: 'upload.jks')
+            storePassword System.getenv('KEYSTORE_PASSWORD')
+            keyAlias System.getenv('KEY_ALIAS') ?: 'upload'
+            keyPassword System.getenv('KEYSTORE_PASSWORD')
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv('KEYSTORE_PASSWORD')) signingConfig signingConfigs.upload
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0' }
