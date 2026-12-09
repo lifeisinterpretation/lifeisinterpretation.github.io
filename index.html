@@ -2874,7 +2874,7 @@ function cardHTML(o, k) {
     '<button type="button" class="act js-keep" aria-pressed="' + kept + '">' + ICON.keep + '<span>' + (kept ? '담음' : '담기') + '</span></button>' +
     '<button type="button" class="act js-send">' + ICON.send + '<span>전하기</span></button>' +
     '<button type="button" class="ghost js-prev">이전</button>' +
-    '<button type="button" class="cta js-next"><span>' + esc(P[1][1]) + '</span>' + ICON.next + '</button>' +
+    '<button type="button" class="cta js-next"><span>다음</span>' + ICON.next + '</button>' +
     '</div></div></section>';
 }
 function endHTML() {
@@ -3035,8 +3035,9 @@ function syncCard(card, o, k) {
   card.classList.toggle('inner', k > 0);
   card.querySelectorAll('.pgs button').forEach((b, i) => { b.classList.toggle('on', i <= k); if (i === k) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
   const nx = $('.js-next', card);
-  $('span', nx).textContent = !last ? P[k + 1][1] : (!done ? '공부 마침' : (o === list[list.length - 1] ? '마무리' : '다음 문장'));
-  nx.classList.toggle('fin', last && !done); nx.classList.toggle('down', last && done);
+  // 아래 오른쪽 단추는 늘 「다음」(카디 12-09). 마지막 쪽에서 누르면 아래 문장으로 간다
+  $('span', nx).textContent = '다음'; nx.setAttribute('aria-label', !last ? '다음: ' + P[k + 1][1] : '다음 문장');
+  nx.classList.remove('fin'); nx.classList.toggle('down', last);
   card.querySelectorAll('.pg').forEach((p, i) => { p.inert = i !== k; });
 }
 function paintDo(card, o, fresh) {
@@ -3287,12 +3288,22 @@ function finish(o, card) {
   const live = $('#m-live', app); if (live) live.textContent = '오늘 공부를 마쳤습니다';
   clearTimeout(settleT); settleT = setTimeout(settle, 130);
 }
-/* 오른쪽 단추 하나로 끝까지 간다: 다음 쪽 → … → 공부 마침 → 다음 문장 */
+function markDone(o, card) {
+  const t = today();
+  S.done[o.id] = t;
+  if (S.last !== t) {
+    const y = new Date(); y.setDate(y.getDate() - 1);
+    S.streak = S.last === ymd(y) ? (S.streak || 0) + 1 : 1;
+    S.last = t;
+  }
+  persist(); paintDo(card, o, false); refreshCard(o);
+}
+/* 오른쪽 단추 하나로 끝까지 간다: 다음 쪽 → … → 마지막 쪽 → 아래 문장 */
 function next(o, card) {
   const last = pagesOf(o).length - 1;
   if (here() < last) return goPage(here() + 1);
   if (pg !== last || performance.now() < nextLock) return; // 아직 마지막 쪽으로 넘어가는 중이면 기다린다
-  if (!S.done[o.id]) return finish(o, card);
+  if (!S.done[o.id]) markDone(o, card); // 「공부 마침」 단추는 없앴다. 끝까지 읽고 넘기면 공부한 것으로 조용히 적는다
   go(idx + 1);
 }
 function openNote(o, trigger) {
