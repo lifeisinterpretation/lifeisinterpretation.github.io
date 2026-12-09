@@ -1671,7 +1671,7 @@ function mulberry32(a) {
 
 /* ---------- 기록: 이 기기의 브라우저에만 남는다 ---------- */
 const KEY = 'maum1m.v1';
-const S = { v: 2, saved: [], done: {}, notes: {}, streak: 0, last: '', swiped: false, sided: false };
+const S = { v: 2, saved: [], done: {}, notes: {}, streak: 0, last: '', swiped: false, sided: false, musicOff: false };
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 // 주제를 세 묶음으로 다시 짜면서 자리를 옮긴 문장들. 예전 기록이 다른 문장에 붙지 않게 한 번 옮겨 준다.
 const MOVED = { 'roots-3': 'sutra-1', 'roots-4': 'sutra-3', 'roots-5': 'roots-6', 'roots-6': 'bible-1', 'roots-8': 'sutra-6' };
@@ -1687,6 +1687,7 @@ try {
     S.last = typeof o.last === 'string' ? o.last : '';
     S.swiped = !!o.swiped;
     S.sided = !!o.sided;
+    S.musicOff = !!o.musicOff;
     if (old) persist();
   }
 } catch (e) {}
@@ -3624,7 +3625,23 @@ feed.addEventListener('click', e => {
   else if (b.classList.contains('js-next')) next(o, card);
 });
 $('#btn-where').addEventListener('click', e => openMenu(e.currentTarget));
-$('#btn-music').addEventListener('click', () => setMusic(!Music.isOn()));
+/* 음악은 처음부터 '켬'으로 둔다(카디 12-09). 브라우저는 손이 닿기 전 소리를 막으므로,
+   스위치는 켬으로 보여 두고 화면을 처음 누르는 순간 곡을 튼다. 스스로 끈 사람은 다음에도 끈 채로 연다. */
+let musicWait = !S.musicOff;
+const musicKick = e => {
+  if (!musicWait || (e.target && e.target.closest && e.target.closest('#btn-music'))) return;
+  musicWait = false; unkick(); setMusic(true);
+};
+const unkick = () => { document.removeEventListener('pointerup', musicKick, true); document.removeEventListener('keydown', musicKick, true); };
+if (musicWait) {
+  const b = $('#btn-music'); b.setAttribute('aria-checked', 'true'); $('.sw-t', b).textContent = '켬';
+  document.addEventListener('pointerup', musicKick, true); document.addEventListener('keydown', musicKick, true);
+}
+$('#btn-music').addEventListener('click', () => {
+  const want = musicWait ? false : !Music.isOn();
+  musicWait = false; unkick();
+  S.musicOff = !want; persist(); setMusic(want);
+});
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (!sheet.hidden) closeSheet(); else if (pg > 0) goPage(0); return; }
   if (!sheet.hidden) return;
