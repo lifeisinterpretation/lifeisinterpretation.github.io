@@ -106,6 +106,12 @@ a{color:inherit}
 #gpop button[aria-current="true"] b{color:var(--persimmon)}
 #gpop button:active{background:rgba(242,236,222,.16)}
 #gpop button:focus-visible{outline:2px solid var(--persimmon);outline-offset:1px}
+#gpop.gp-menu{top:60px;left:auto;width:190px;padding:8px}
+#gpop.gp-menu ul{grid-template-columns:1fr;gap:4px}
+#gpop.gp-menu button{min-height:50px;padding:10px 14px;background:none}
+#gpop.gp-menu button:active{background:rgba(242,236,222,.12)}
+.gp-open #bar{z-index:6}
+#btn-where[aria-expanded="true"]{color:var(--hanji);background:rgba(242,236,222,.14);border-radius:999px}
 .grp-intro{margin:0 0 10px;color:var(--hanji-72,rgba(242,236,222,.72))}
 
 /* 오른쪽 가장자리의 점 일곱: 지금 몇째 문장인지, 어느 문장을 공부했는지 */
@@ -2894,7 +2900,6 @@ function menuHTML() {
   // 카테고리는 맨 위 묶음 줄(나·관계·살자·공부·울림)로 들어간다. 메뉴에는 담은 문장·소개·후원만(카디 12-09)
   return '<div class="menu-foot"><button type="button" data-menu="saved">담은 문장</button><button type="button" data-menu="about">소개</button>' + (D.give ? '<button type="button" data-menu="give">후원</button>' : '') + '</div>';
 }
-function openMenu(trigger) { openSheet('메뉴', menuHTML(), trigger || $('#btn-where')); }
 function groupHTML(g) {
   return '<nav class="menu" aria-label="' + esc(g.name) + ' 카테고리"><p class="grp-intro">' + esc(g.sub) + '</p><ul class="grp-l">' + g.cats.map(id =>
     '<li><button type="button" data-cat="' + id + '"' + (id === mode ? ' aria-current="true"' : '') + '><b>' + esc(CAT[id].name) + '</b><span>' + esc(CAT[id].sub) + '</span></button></li>').join('') + '</ul></nav>';
@@ -2907,8 +2912,9 @@ const gpop = $('#gpop'), gscrim = $('#gscrim');
 let popG = '';
 function closePop(focus) {
   if (!popG) return;
-  const t = groupsBar.querySelector('[data-gtab="' + popG + '"]');
-  popG = ''; gpop.hidden = gscrim.hidden = true; app.classList.remove('gp-open');
+  const t = popG === 'menu' ? $('#btn-where') : groupsBar.querySelector('[data-gtab="' + popG + '"]');
+  popG = ''; gpop.hidden = gscrim.hidden = true; app.classList.remove('gp-open'); gpop.classList.remove('gp-menu');
+  $('#btn-where').setAttribute('aria-expanded', 'false');
   groupsBar.querySelectorAll('.gtab').forEach(b => b.setAttribute('aria-expanded', 'false'));
   if (focus && t) t.focus();
 }
@@ -2920,13 +2926,34 @@ function openGroup(gid, trigger) {
   gpop.setAttribute('aria-label', g.name + ' 카테고리');
   gpop.innerHTML = '<p class="gp-sub">' + esc(g.sub) + '</p><ul>' + g.cats.map(id =>
     '<li><button type="button" data-pick="' + id + '"' + (id === mode ? ' aria-current="true"' : '') + '><b>' + esc(CAT[id].name) + '</b><span>' + esc(CAT[id].sub) + '</span></button></li>').join('') + '</ul>';
-  gpop.hidden = gscrim.hidden = false; app.classList.add('gp-open');
+  gpop.hidden = gscrim.hidden = false; app.classList.add('gp-open'); gpop.classList.remove('gp-menu'); $('#btn-where').setAttribute('aria-expanded', 'false');
   groupsBar.querySelectorAll('.gtab').forEach(b => b.setAttribute('aria-expanded', String(b.dataset.gtab === gid)));
   const cur = gpop.querySelector('[aria-current]') || gpop.querySelector('button'); if (cur) cur.focus({ preventScroll: true });
 }
 groupsBar.addEventListener('click', e => { const b = e.target.closest('[data-gtab]'); if (b) openGroup(b.dataset.gtab, b); });
+/* 「메뉴」도 아래 판 대신 메뉴 단추 바로 밑에 작게 펼친다(카디 12-09) */
+function openMenu() {
+  if (popG === 'menu') return closePop(true);
+  if (!sheet.hidden) closeSheet();
+  popG = 'menu';
+  gpop.setAttribute('aria-label', '메뉴');
+  gpop.innerHTML = '<ul><li><button type="button" data-menu="saved"><b>담은 문장</b></button></li><li><button type="button" data-menu="about"><b>소개</b></button></li>' +
+    (D.give ? '<li><button type="button" data-menu="give"><b>후원</b></button></li>' : '') + '</ul>';
+  gpop.classList.add('gp-menu'); gpop.hidden = gscrim.hidden = false; app.classList.add('gp-open');
+  groupsBar.querySelectorAll('.gtab').forEach(b => b.setAttribute('aria-expanded', 'false'));
+  $('#btn-where').setAttribute('aria-expanded', 'true');
+  const f = gpop.querySelector('button'); if (f) f.focus({ preventScroll: true });
+}
 gscrim.addEventListener('click', () => closePop(false));
 gpop.addEventListener('click', e => {
+  const m = e.target.closest('[data-menu]');
+  if (m) {
+    const w = $('#btn-where'); closePop(false);
+    if (m.dataset.menu === 'saved') return openSheet('담은 문장', keptHTML(), w);
+    if (m.dataset.menu === 'about') return openSheet('소개', ABOUT, w);
+    if (m.dataset.menu === 'give') return openSheet('후원', giveHTML(), w);
+    return;
+  }
   const b = e.target.closest('[data-pick]'); if (!b) return;
   const id = b.dataset.pick; closePop(false);
   if (id !== mode) renderFeed(id);
@@ -3673,7 +3700,8 @@ feed.addEventListener('click', e => {
   else if (b.classList.contains('js-prev')) goPage(here() - 1);
   else if (b.classList.contains('js-next')) next(o, card);
 });
-$('#btn-where').addEventListener('click', e => openMenu(e.currentTarget));
+$('#btn-where').setAttribute('aria-haspopup', 'true'); $('#btn-where').setAttribute('aria-expanded', 'false');
+$('#btn-where').addEventListener('click', () => openMenu());
 /* 음악은 처음부터 '켬'으로 둔다(카디 12-09). 브라우저는 손이 닿기 전 소리를 막으므로,
    스위치는 켬으로 보여 두고 화면을 처음 누르는 순간 곡을 튼다. 스스로 끈 사람은 다음에도 끈 채로 연다. */
 let musicWait = !S.musicOff;
