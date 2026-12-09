@@ -70,6 +70,7 @@ a{color:inherit}
 #bar{position:absolute;z-index:3;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px calc(var(--gut) - 8px) 0 calc(var(--gut) - 6px);transition:opacity .25s}
 .brand{display:inline-flex;align-items:center;gap:10px;min-width:0;min-height:46px;margin:0;padding:6px 4px 6px 6px}
 .brand .seal{width:30px;height:30px;font-size:9.8px;border-radius:4.5px}
+.seal.heart{position:relative}.seal.heart svg{position:absolute;left:13%;top:16.5%;width:74%;height:71%}.seal.heart b{position:relative;margin-top:-2px;color:var(--inju);font-weight:700;font-size:10px;line-height:1;letter-spacing:-.03em}.seal.heart small{font-size:6.8px}
 .motto{min-width:0;font:700 16px/1.25 var(--f-display);letter-spacing:-.01em;white-space:nowrap;text-shadow:0 0 10px rgba(8,12,20,.85)}
 .tools{display:flex;align-items:center;flex:none}
 .chev{flex:none;width:16px;height:16px}
@@ -350,7 +351,7 @@ textarea:focus-visible,input[type="text"]:focus-visible{outline:2px solid var(--
 
   <header id="bar">
     <h1 class="vh">1분 마음공부</h1>
-    <p class="brand"><span class="seal" aria-hidden="true">마음<br>공부</span><span class="motto">삶은 해석이다</span></p>
+    <p class="brand"><span class="seal heart" aria-hidden="true"><svg viewBox="0 0 100 96"><path d="M50 90 C20 68 4 50 4 31 C4 16 15 6 28 6 C38 6 46 12 50 21 C54 12 62 6 72 6 C85 6 96 16 96 31 C96 50 80 68 50 90Z" fill="#f8efe1"/></svg><b>1<small>분</small></b></span><span class="motto">삶은 해석이다</span></p>
     <div class="tools">
       <button type="button" class="tool" id="btn-where" aria-haspopup="dialog">메뉴</button>
       <button type="button" class="tool" id="btn-music" role="switch" aria-checked="false"><span id="music-label">음악</span><span class="sw" aria-hidden="true"><i></i></span><span class="sw-t" aria-hidden="true">끔</span></button>
