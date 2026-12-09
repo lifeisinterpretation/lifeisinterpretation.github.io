@@ -92,6 +92,20 @@ a{color:inherit}
 .gtab{min-height:36px;padding:6px 10px;font:700 15px/1.2 var(--f-display);color:var(--hanji-72,rgba(242,236,222,.72));border-radius:999px;text-shadow:0 0 10px rgba(8,12,20,.85)}
 .gtab[aria-current="true"]{color:var(--hanji);text-decoration:underline;text-decoration-color:var(--persimmon);text-decoration-thickness:2px;text-underline-offset:6px}
 .gtab:focus-visible{outline:2px solid var(--persimmon);outline-offset:1px}
+.gp-open #groups{z-index:6}
+.gtab[aria-expanded="true"]{color:var(--hanji);background:rgba(242,236,222,.14);text-shadow:none}
+#gscrim{position:absolute;inset:0;z-index:5;background:rgba(6,9,14,.6)}
+#gpop{position:absolute;z-index:6;top:98px;left:calc(var(--gut) - 10px);right:calc(var(--gut) - 10px);max-height:calc(100% - 120px);overflow:auto;padding:14px 12px 12px;background:#141b27;border:1px solid rgba(242,236,222,.14);border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.55);animation:gpIn .16s ease-out}
+@keyframes gpIn{from{opacity:0;transform:translateY(-6px)}}
+.gp-sub{margin:0 4px 10px;font-size:13px;color:rgba(242,236,222,.62)}
+#gpop ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#gpop button{display:flex;flex-direction:column;justify-content:center;gap:4px;width:100%;min-height:64px;padding:10px 12px;text-align:left;border-radius:12px;background:rgba(242,236,222,.07);color:var(--hanji)}
+#gpop button b{font:700 17px/1.2 var(--f-display)}
+#gpop button span{font-size:12px;line-height:1.35;color:rgba(242,236,222,.6)}
+#gpop button[aria-current="true"]{background:rgba(238,148,97,.16);box-shadow:inset 0 0 0 1.5px var(--persimmon)}
+#gpop button[aria-current="true"] b{color:var(--persimmon)}
+#gpop button:active{background:rgba(242,236,222,.16)}
+#gpop button:focus-visible{outline:2px solid var(--persimmon);outline-offset:1px}
 .grp-intro{margin:0 0 10px;color:var(--hanji-72,rgba(242,236,222,.72))}
 
 /* 오른쪽 가장자리의 점 일곱: 지금 몇째 문장인지, 어느 문장을 공부했는지 */
@@ -2885,10 +2899,40 @@ function groupHTML(g) {
   return '<nav class="menu" aria-label="' + esc(g.name) + ' 카테고리"><p class="grp-intro">' + esc(g.sub) + '</p><ul class="grp-l">' + g.cats.map(id =>
     '<li><button type="button" data-cat="' + id + '"' + (id === mode ? ' aria-current="true"' : '') + '><b>' + esc(CAT[id].name) + '</b><span>' + esc(CAT[id].sub) + '</span></button></li>').join('') + '</ul></nav>';
 }
-function openGroup(gid, trigger) { const g = GROUP[gid]; if (g) openSheet(g.name, groupHTML(g), trigger); }
 const groupsBar = $('#groups');
-groupsBar.innerHTML = D.groups.map(g => '<button type="button" class="gtab" data-gtab="' + g.id + '" aria-haspopup="dialog">' + esc(g.name) + '</button>').join('');
+groupsBar.innerHTML = D.groups.map(g => '<button type="button" class="gtab" data-gtab="' + g.id + '" aria-haspopup="true" aria-expanded="false">' + esc(g.name) + '</button>').join('');
+/* 묶음을 누르면 바로 아래에 그 묶음의 카테고리가 펼쳐진다(카디 12-09: 아래 판 대신 그 자리에서 고르기) */
+groupsBar.insertAdjacentHTML('afterend', '<div id="gscrim" hidden></div><div id="gpop" role="dialog" hidden></div>');
+const gpop = $('#gpop'), gscrim = $('#gscrim');
+let popG = '';
+function closePop(focus) {
+  if (!popG) return;
+  const t = groupsBar.querySelector('[data-gtab="' + popG + '"]');
+  popG = ''; gpop.hidden = gscrim.hidden = true; app.classList.remove('gp-open');
+  groupsBar.querySelectorAll('.gtab').forEach(b => b.setAttribute('aria-expanded', 'false'));
+  if (focus && t) t.focus();
+}
+function openGroup(gid, trigger) {
+  const g = GROUP[gid]; if (!g) return;
+  if (popG === gid) return closePop(true);
+  if (!sheet.hidden) closeSheet();
+  popG = gid;
+  gpop.setAttribute('aria-label', g.name + ' 카테고리');
+  gpop.innerHTML = '<p class="gp-sub">' + esc(g.sub) + '</p><ul>' + g.cats.map(id =>
+    '<li><button type="button" data-pick="' + id + '"' + (id === mode ? ' aria-current="true"' : '') + '><b>' + esc(CAT[id].name) + '</b><span>' + esc(CAT[id].sub) + '</span></button></li>').join('') + '</ul>';
+  gpop.hidden = gscrim.hidden = false; app.classList.add('gp-open');
+  groupsBar.querySelectorAll('.gtab').forEach(b => b.setAttribute('aria-expanded', String(b.dataset.gtab === gid)));
+  const cur = gpop.querySelector('[aria-current]') || gpop.querySelector('button'); if (cur) cur.focus({ preventScroll: true });
+}
 groupsBar.addEventListener('click', e => { const b = e.target.closest('[data-gtab]'); if (b) openGroup(b.dataset.gtab, b); });
+gscrim.addEventListener('click', () => closePop(false));
+gpop.addEventListener('click', e => {
+  const b = e.target.closest('[data-pick]'); if (!b) return;
+  const id = b.dataset.pick; closePop(false);
+  if (id !== mode) renderFeed(id);
+  try { feed.focus({ preventScroll: true }); } catch (err) {}
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && popG) { e.stopImmediatePropagation(); closePop(true); } }, true);
 function markWhere() {
   $('#btn-where').setAttribute('aria-label', '메뉴. 지금은 ' + nameOf(mode));
   const cur = groupOf(mode);
