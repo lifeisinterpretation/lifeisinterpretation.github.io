@@ -1,7 +1,7 @@
 // 1분 마음공부 — 플레이스토어 앱(TWA). 웹 주소를 크롬 전체 화면으로 연다.
 plugins { id 'com.android.application' }
 
-def host = 'genieonekt-source.github.io'
+def host = 'lifeisinterpretation.github.io'
 def startUrl = "https://${host}/?app=play"
 
 android {
